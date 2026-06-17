@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晚餐吃什麼？終極定位複選 App</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 520px;
+        }
+        h1 {
+            font-size: 24px;
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            font-size: 14px;
+            color: #7f8c8d;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .location-status {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .form-group {
+            margin-bottom: 22px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #34495e;
+        }
+        .tag-hint {
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: normal;
+        }
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        /* 真正的複選按鈕樣式 */
+        .btn-choice {
+            background-color: #fff;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            text-align: center;
+        }
+        .btn-choice:hover {
+            border-color: #3498db;
+        }
+        /* 啟用多選後的選中狀態 */
+        .btn-choice.active {
+            background-color: #3498db !important;
+            border-color: #2980b9 !important;
+            color: white !important;
+            font-weight: bold;
+        }
+        .btn-choice.special-btn {
+            background-color: #f8fafc;
+            border-color: #94a3b8;
+            color: #475569;
+        }
+        .btn-choice.random-btn {
+            grid-column: span 2;
+            background-color: #9b59b6;
+            border-color: #8e44ad;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-choice.random-btn:hover {
+            background-color: #8e44ad;
+        }
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        /* 手動區域選單樣式 */
+        .fallback-location-box {
+            display: none;
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .select-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .submit-btn {
+            width: 100%;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        .submit-btn:hover {
+            background-color: #27ae60;
+        }
+        .result-container {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+            display: none;
+        }
+        .restaurant-card {
+            background-color: #f9f9f9;
+            border-left: 5px solid #2ecc71;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .restaurant-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .restaurant-info {
+            font-size: 13px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>晚餐吃什麼？</h1>
+    <div class="subtitle">支援手機智慧 GPS 定位 ➔ 自動計算真實 5 公里餐廳</div>
+
+    <div class="location-status" id="locationStatus">📡 正在請求手機 GPS 定位權限...</div>
+
+    <div class="fallback-location-box" id="fallbackLocationBox">
+        <strong style="color: #856404; font-size: 14px;">📍 未開啟 GPS，請手動選擇您目前的位置：</strong>
+        <div class="select-group">
+            <select id="citySelect" onchange="updateDistricts()">
+                <option value="台北市">台北市</option>
+                <option value="新北市">新北市</option>
+            </select>
+            <select id="districtSelect">
+                <option value="信義區">信義區</option>
+                <option value="大安區">大安區</option>
+            </select>
+            <select id="villageSelect">
+                <option value="全部里">全部里</option>
+                <option value="安康里">安康里</option>
+                <option value="西村里">西村里</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>1. 選擇料理風格：<span class="tag-hint">(可複選，不選即代表無特別偏好)</span></label>
+        <div class="button-grid">
+            <button type="button" class="btn-choice style-opt" data-value="中式料理" onclick="toggleStyle(this)">中式料理 🥟</button>
+            <button type="button" class="btn-choice style-opt" data-value="西式料理" onclick="toggleStyle(this)">西式料理 🥩</button>
+            <button type="button" class="btn-choice style-opt" data-value="日式料理" onclick="toggleStyle(this)">日式料理 🍣</button>
+            <button type="button" class="btn-choice style-opt" data-value="泰式料理" onclick="toggleStyle(this)">泰式料理 🌶️</button>
+            <button type="button" class="btn-choice style-opt" data-value="韓式料理" onclick="toggleStyle(this)">韓式料理 🇰🇷</button>
+            <button type="button" class="btn-choice style-opt" data-value="美式速食" onclick="toggleStyle(this)">美式速食 🍔</button>
+            <button type="button" class="btn-choice style-opt" data-value="健康輕食" onclick="toggleStyle(this)">健康輕食 🥗</button>
+            <button type="button" class="btn-choice style-opt" data-value="火鍋/燒肉" onclick="toggleStyle(this)">火鍋燒肉 🍲</button>
+            <button type="button" class="btn-choice special-btn" style="grid-column: span 2;" onclick="clearStylePreferences()">🏳️ 清空/無特別偏好 (皆可)</button>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>2. 想吃的主食/食材種類：<span class="tag-hint">(可複選，不選即代表無特別偏好)</span></label>
+        <div class="button-grid">
+            <button type="button" class="btn-choice food-opt" data-value="飯類" onclick="toggleFood(this)">飯類 (米食) 🍚</button>
+            <button type="button" class="btn-choice food-opt" data-value="麵類/粉條" onclick="toggleFood(this)">麵類/拉麵 🍜</button>
+            <button type="button" class="btn-choice food-opt" data-value="麵包/漢堡/披薩" onclick="toggleFood(this)">漢堡/披薩 🍕</button>
+            <button type="button" class="btn-choice food-opt" data-value="肉類/海鮮/鍋物" onclick="toggleFood(this)">純肉/火鍋 🦀</button>
+            <button type="button" class="btn-choice special-btn" style="grid-column: span 2;" onclick="clearFoodPreferences()">🏳️ 清空/無特別偏好 (皆可)</button>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="budget">3. 輸入晚餐預算 (TWD)：</label>
+        <input type="number" id="budget" placeholder="例如: 250" value="300" min="0">
+    </div>
+
+    <button type="button" class="submit-btn" onclick="getRecommendation()">獲取晚餐推薦</button>
+
+    <div style="text-align: center; margin-top: 15px;">
+        <button type="button" class="btn-choice random-btn" onclick="triggerUltimateRandom()">🎲 全都沒想法！直接全部種類隨機推薦</button>
+    </div>
+
+    <div class="result-container" id="resultContainer">
+        <div style="font-weight: bold; margin-bottom: 12px; font-size: 17px;" id="resultTitle">🌟 推薦餐廳結果：</div>
+        <div id="resultList"></div>
+    </div>
+</div>
+
+<script>
+    // 儲存真正複選的選中資料（陣列）
+    let selectedStyles = [];
+    let selectedFoods = [];
+    
+    // 使用者的 GPS 座標
+    let userLat = null;
+    let userLng = null;
+    let useGPS = false;
+
+    // 模擬後台帶有「真實經緯度座標」和「行政區劃」的餐廳資料庫
+    const restaurants = [
+        { name: "老張牛肉麵", type: "中式料理", foodTag: "麵類/粉條", price: 150, lat: 25.0330, lng: 121.5640, city: "台北市", district: "信義區", village: "西村里" },
+        { name: "鼎泰豐炒飯", type: "中式料理", foodTag: "飯類", price: 260, lat: 25.0335, lng: 121.5620, city: "台北市", district: "信義區", village: "安康里" },
+        { name: "陽光義大利麵", type: "西式料理", foodTag: "麵類/粉條", price: 280, lat: 25.0290, lng: 121.5580, city: "台北市", district: "大安區", village: "全部里" },
+        { name: "大叔美式雙層漢堡", type: "美式速食", foodTag: "麵包/漢堡/披薩", price: 190, lat: 25.0400, lng: 121.5670, city: "台北市", district: "信義區", village: "西村里" },
+        { name: "九州豚骨拉麵", type: "日式料理", foodTag: "麵類/粉條", price: 220, lat: 25.0310, lng: 121.5550, city: "台北市", district: "大安區", village: "全部里" },
+        { name: "麥當勞台北信義店", type: "美式速食", foodTag: "麵包/漢堡/披薩", price: 140, lat: 25.0350, lng: 121.5650, city: "台北市", district: "信義區", village: "安康里" },
+        { name: "石二鍋火鍋", type: "火鍋/燒肉", foodTag: "肉類/海鮮/鍋物", price: 238, lat: 25.0500, lng: 121.5800, city: "台北市", district: "信義區", village: "全部里" }
+    ];
+
+    // 網頁加載時，直接要求手機 GPS 定位權限
+    window.onload = function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    userLat = position.coords.latitude;
+                    userLng = position.coords.longitude;
+                    useGPS = true;
+                    document.getElementById('locationStatus').innerHTML = `🟢 GPS 定位成功！已鎖定您當前座標。`;
+                    document.getElementById('fallbackLocationBox').style.display = 'none';
+                },
+                function(error) {
+                    // 使用者拒絕或定位失敗，開啟備用縣市里選單
+                    document.getElementById('locationStatus').innerHTML = `🟡 未獲取 GPS 定位，已切換手動區域模式。`;
+                    document.getElementById('fallbackLocationBox').style.display = 'block';
+                },
+                { timeout: 8000 }
+            );
+        } else {
+            document.getElementById('locationStatus').innerHTML = `🟡 裝置不支援 GPS，已切換手動區域模式。`;
+            document.getElementById('fallbackLocationBox').style.display = 'block';
+        }
+    };
+
+    // 1. 修正風格複選邏輯（利用 Array push/splice 控制）
+    function toggleStyle(btn) {
+        const val = btn.getAttribute('data-value');
+        const idx = selectedStyles.indexOf(val);
+        if (idx > -1) {
+            selectedStyles.splice(idx, 1);
+            btn.classList.remove('active');
+        } else {
+            selectedStyles.push(val);
+            btn.classList.add('active');
+        }
+    }
+
+    function clearStylePreferences() {
+        selectedStyles = [];
+        document.querySelectorAll('.style-opt').forEach(b => b.classList.remove('active'));
+    }
+
+    // 2. 修正主食複選邏輯
+    function toggleFood(btn) {
+        const val = btn.getAttribute('data-value');
+        const idx = selectedFoods.indexOf(val);
+        if (idx > -1) {
+            selectedFoods.splice(idx, 1);
+            btn.classList.remove('active');
+        } else {
+            selectedFoods.push(val);
+            btn.classList.add('active');
+        }
+    }
+
+    function clearFoodPreferences() {
+        selectedFoods = [];
+        document.querySelectorAll('.food-opt').forEach(b => b.classList.remove('active'));
+    }
+
+    // 縣市連動選單更新簡易邏輯
+    function updateDistricts() {
+        const city = document.getElementById('citySelect').value;
+        const dist = document.getElementById('districtSelect');
+        dist.innerHTML = '';
+        if (city === "台北市") {
+            dist.innerHTML = '<option value="信義區">信義區</option><option value="大安區">大安區</option>';
+        } else {
+            dist.innerHTML = '<option value="板橋區">板橋區</option>';
+        }
+    }
+
+    // 數學公式：根據兩個經緯度計算出真實的公里數 (Haversine Formula)
+    function getDistanceKM(lat1, lng1, lat2, lng2) {
+        const R = 6371; // 地球半徑 (KM)
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLng/2) * Math.sin(dLng/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    // 3. 終極全沒想法
+    function triggerUltimateRandom() {
+        clearStylePreferences();
+        clearFoodPreferences();
+        getRecommendation();
+    }
+
+    // 4. 推薦主引擎
+    function getRecommendation() {
+        const budgetInput = document.getElementById('budget').value;
+        const resultContainer = document.getElementById('resultContainer');
+        const resultList = document.getElementById('resultList');
+        const resultTitle = document.getElementById('resultTitle');
+
+        if (!budgetInput || budgetInput <= 0) {
+            alert('請輸入有效預算！');
+            return;
+        }
+        const budget = parseFloat(budgetInput);
+
+        // 讀取手動區域資訊（當不使用 GPS 時）
+        const selectedCity = document.getElementById('citySelect').value;
+        const selectedDist = document.getElementById('districtSelect').value;
+        const selectedVillage = document.getElementById('villageSelect').value;
+
+        // 進行過濾
+        let filtered = restaurants.filter(res => {
+            // A. 預算過濾
+            if (res.price > budget) return false;
+
+            // B. 位置與 5 公里過濾
+            if (useGPS) {
+                // 有 GPS：精準計算兩點直線距離是否在 5 公里內
+                const km = getDistanceKM(userLat, userLng, res.lat, res.lng);
+                if (km > 5.0) return false;
+            } else {
+                // 沒 GPS：比對縣市和區域
+                if (res.city !== selectedCity || res.district !== selectedDist) return false;
+                if (selectedVillage !== "全部里" && res.village !== "全部里" && res.village !== selectedVillage) return false;
+            }
+
+            // C. 真正複選條件比對 (陣列長度為 0 代表該大類無偏好，全通關)
+            const matchStyle = selectedStyles.length === 0 || selectedStyles.includes(res.type);
+            const matchFood = selectedFoods.length === 0 || selectedFoods.includes(res.foodTag);
+
+            return matchStyle && matchFood;
+        });
+
+        // 顯示結果
+        resultContainer.style.display = 'block';
+        resultList.innerHTML = '';
+        
+        resultTitle.innerHTML = useGPS ? `🟢 真實 GPS 5 公里內推薦餐廳：` : `⚠️ 手動區域 (${selectedCity}${selectedDist}) 篩選結果：`;
+
+        // 隨機打亂結果
+        filtered.sort(() => Math.random() - 0.5);
+
+        if (filtered.length === 0) {
+            resultList.innerHTML = '<div style="color:red; text-align:center; padding:10px;">😭 找不到符合條件的餐廳，試著多複選幾種風格、或點選全沒想法吧！</div>';
+        } else {
+            filtered.forEach(res => {
+                let distLabel = "";
+                if (useGPS) {
+                    const km = getDistanceKM(userLat, userLng, res.lat, res.lng);
+                    distLabel = `距離您：${km.toFixed(2)} km`;
+                } else {
+                    distLabel = `位置：${res.city}${res.district}${res.village}`;
+                }
+
+                const card = document.createElement('div');
+                card.className = 'restaurant-card';
+                card.innerHTML = `
+                    <div class="restaurant-name">📍 ${res.name}</div>
+                    <div class="restaurant-info">風格：${res.type} | 主食：${res.foodTag} | 價位：$${res.price} | ${distLabel}</div>
+                `;
+                resultList.appendChild(card);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
